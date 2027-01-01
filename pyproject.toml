@@ -1,0 +1,16 @@
+# Solo herramientas: el script de datos usa la biblioteca estándar.
+[tool.ruff]
+line-length = 92
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "D1"]
+ignore = ["B905"]
+per-file-ignores = { "tests/*" = ["D1"] }
+
+[tool.mypy]
+strict = true
+files = ["datos"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["datos"]
