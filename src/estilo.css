@@ -273,8 +273,14 @@ footer,
 .leaflet-container {
   font: inherit;
 }
-.leaflet-tile-pane {
+[data-fondo="claro"] .leaflet-tile-pane {
   filter: grayscale(1) opacity(0.45);
+}
+[data-fondo="satelite"] .leaflet-tile-pane {
+  filter: brightness(0.8);
+}
+#leyenda select + select {
+  margin-top: 6px;
 }
 #leyenda {
   position: absolute;
@@ -390,4 +396,8 @@ footer,
   #rango {
     display: inline;
   }
+}
+/* Los colores claros del satélite necesitan borde sobre la leyenda blanca. */
+#leyenda:has(#fondo option[value="satelite"]:checked) i {
+  box-shadow: 0 0 0 1px #5d6b6a;
 }

@@ -23,7 +23,7 @@ import {
   type Sentido,
   type Viaje,
 } from "./grafo";
-import { COLOR_TIPO, Mapa } from "./mapa";
+import { COLOR_TIPO, Mapa, type Color, type Fondo } from "./mapa";
 import { CONGESTION } from "./trafico";
 
 const CLAVE = "dptos-conce";
@@ -42,7 +42,8 @@ type Estado = Filtros & {
   sentido: Sentido;
   hora: number;
   orden: Orden;
-  trafico: boolean;
+  color: Color;
+  fondo: Fondo;
 };
 const INICIAL: Estado = {
   destinos: DESTINOS,
@@ -51,7 +52,8 @@ const INICIAL: Estado = {
   sentido: "ida",
   hora: 8,
   orden: "equilibrio",
-  trafico: false,
+  color: "tiempo",
+  fondo: "calles",
   maxCosto: 650_000,
   minDormitorios: 0,
   maxMinutos: 30,
@@ -134,12 +136,8 @@ function iniciar(red: RedDatos, servicios: Servicio[]) {
       evaluados.filter((d) => cumple(d, estado)),
       estado.orden,
     );
-    const bandas = mapa.pintarCalles(
-      viajes,
-      estado.maxMinutos,
-      estado.hora,
-      estado.trafico,
-    );
+    mapa.cambiarFondo(estado.fondo);
+    const bandas = mapa.pintarCalles(viajes, estado.maxMinutos, estado.hora, estado.color);
     $("escala").replaceChildren(
       ...bandas.map(({ color, texto }) => {
         const muestra = crear("i");
@@ -147,9 +145,11 @@ function iniciar(red: RedDatos, servicios: Servicio[]) {
         return crear("div", {}, muestra, texto);
       }),
     );
-    $("rango").textContent = estado.trafico
-      ? "Fluido a muy lento"
-      : `0 a más de ${estado.maxMinutos} min`;
+    $("rango").textContent = {
+      tiempo: `0 a más de ${estado.maxMinutos} min`,
+      trafico: "Fluido a muy lento",
+      nada: "",
+    }[estado.color];
     mapa.pintarServicios(servicios.filter((s) => estado.tipos.includes(s.tipo)));
     mapa.pintarMarcas(
       estado.destinos,
@@ -336,8 +336,13 @@ function iniciar(red: RedDatos, servicios: Servicio[]) {
   );
   enlazar(
     "colorear",
-    () => (estado.trafico ? "trafico" : "tiempo"),
-    (v) => (estado.trafico = v === "trafico"),
+    () => estado.color,
+    (v) => (estado.color = v as Color),
+  );
+  enlazar(
+    "fondo",
+    () => estado.fondo,
+    (v) => (estado.fondo = v as Fondo),
   );
 
   const exigir = $<HTMLInputElement>("exigir-cerca");

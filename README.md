@@ -5,7 +5,7 @@ cuánto pagas, cuánto viajas y qué tienes cerca.
 
 **[Abrir el mapa](https://danielortegacar.github.io/dptos_conce/)**
 
-![Mapa con departamentos, tiempos de viaje y filtros](docs/mapa.png)
+![Mapa con departamentos, tiempos de viaje y filtros](docs/mapa.jpg)
 
 ## Qué hace
 
@@ -14,6 +14,7 @@ cuánto pagas, cuánto viajas y qué tienes cerca.
 - **Zona alcanzable.** Colorea las calles desde las que llegas a *todos* tus destinos
   dentro del tiempo que elijas.
 - **Tráfico por hora.** Cambia la hora de salida y el mapa se recalcula.
+- **Fondo a elección.** Mapa de calles o satélite de Esri, o un mapa claro.
 - **Puntos de interés.** Muestra colegios, supermercados, malls, gimnasios y farmacias, y
   puede exigir que estén a cierta distancia a pie.
 - **Tu lista.** Agrega departamentos a mano o desde un CSV, y ordénalos por costo, viaje o
@@ -76,5 +77,5 @@ npm run format:check && npm run lint && npm test && npm run build
 pip install ruff mypy pytest && ruff check . && mypy && pytest
 ```
 
-Calles y lugares © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright),
+Mapa base y satélite © Esri y sus proveedores. Calles y lugares © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright),
 bajo licencia ODbL.

@@ -12,7 +12,40 @@ export const COLOR_TIPO: Record<Tipo, string> = {
   gimnasio: "#b3392b",
   farmacia: "#2b8a3e",
 };
-const FUERA = "#c9cdc2";
+export type Fondo = "calles" | "satelite" | "claro";
+export type Color = "tiempo" | "trafico" | "nada";
+
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
+// maxNativeZoom: último nivel con datos en Concepción; después se amplía la imagen.
+const FONDOS: Record<Fondo, { url: string; maxNativeZoom: number; attribution: string }[]> =
+  {
+    calles: [
+      {
+        url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`,
+        maxNativeZoom: 16,
+        attribution: "Mapa © Esri, HERE, Garmin, OpenStreetMap",
+      },
+    ],
+    satelite: [
+      {
+        url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`,
+        maxNativeZoom: 18,
+        attribution: "Imagen © Esri, Maxar, Earthstar Geographics",
+      },
+      {
+        url: `${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`,
+        maxNativeZoom: 16,
+        attribution: "",
+      },
+    ],
+    claro: [
+      {
+        url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        maxNativeZoom: 19,
+        attribution: "© OpenStreetMap",
+      },
+    ],
+  };
 type Banda = { hasta: number; color: string; texto: string };
 
 const TRAFICO: Banda[] = [
@@ -22,15 +55,24 @@ const TRAFICO: Banda[] = [
   { hasta: Infinity, color: "#a61b1b", texto: "Muy lento" },
 ];
 
+// Lo más cercano contrasta más: oscuro sobre el mapa, claro sobre el satélite.
+const TIEMPO = {
+  mapa: { bandas: ["#08404f", "#1b7a8f", "#4fb0b8", "#a3d5cf"], fuera: "#a9b0a6" },
+  satelite: { bandas: ["#f4fffd", "#8ff0e4", "#35c4cf", "#1a8fb0"], fuera: "#8d9590" },
+};
+
 /** Divide el viaje máximo en cuatro bandas; lo que queda fuera va en gris. */
-export function bandasTiempo(maximo: number): Banda[] {
-  const colores = ["#08404f", "#1b7a8f", "#4fb0b8", "#a3d5cf"];
-  const bandas = colores.map((color, i) => {
+export function bandasTiempo(maximo: number, fondo: Fondo): Banda[] {
+  const paleta = TIEMPO[fondo === "satelite" ? "satelite" : "mapa"];
+  const bandas = paleta.bandas.map((color, i) => {
     const desde = Math.round((maximo * i) / 4);
     const hasta = (maximo * (i + 1)) / 4;
     return { hasta, color, texto: `${desde} a ${Math.round(hasta)} min` };
   });
-  return [...bandas, { hasta: Infinity, color: FUERA, texto: `Más de ${maximo} min` }];
+  return [
+    ...bandas,
+    { hasta: Infinity, color: paleta.fuera, texto: `Más de ${maximo} min` },
+  ];
 }
 
 const COMUNAS: [string, number, number][] = [
@@ -48,6 +90,9 @@ export class Mapa {
   private servicios = L.layerGroup();
   private ruta = L.layerGroup();
   private marcas = L.layerGroup();
+  private base = L.layerGroup();
+  private nombres: L.LayerGroup;
+  private fondo: Fondo | null = null;
   private trazados: [number, number][][];
   private lienzo = L.canvas({ padding: 0.3 });
 
@@ -69,7 +114,7 @@ export class Mapa {
       .addTo(this.leaflet);
 
     // Si el fondo no está disponible, las calles propias bastan para orientarse.
-    const nombres = L.layerGroup(
+    this.nombres = L.layerGroup(
       COMUNAS.map(([nombre, lat, lon]) =>
         L.marker([lat, lon], {
           icon: L.divIcon({ className: "comuna", html: nombre }),
@@ -78,12 +123,7 @@ export class Mapa {
         }),
       ),
     ).addTo(this.leaflet);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "© OpenStreetMap",
-    })
-      .once("tileload", () => nombres.remove())
-      .addTo(this.leaflet);
+    this.base.addTo(this.leaflet);
 
     this.leaflet.on("zoomend", () =>
       this.servicios.eachLayer((capa) => (capa as L.CircleMarker).setRadius(this.radio())),
@@ -95,9 +135,24 @@ export class Mapa {
     }
   }
 
+  cambiarFondo(fondo: Fondo) {
+    if (fondo === this.fondo) return;
+    this.fondo = fondo;
+    this.leaflet.getContainer().dataset.fondo = fondo;
+    this.base.clearLayers();
+    for (const { url, ...opciones } of FONDOS[fondo]) {
+      L.tileLayer(url, { maxZoom: 19, ...opciones })
+        .once("tileload", () => this.nombres.remove())
+        .addTo(this.base);
+    }
+  }
+
   /** Colorea cada calle. Con varios destinos usa el más lejano de ellos. */
-  pintarCalles(viajes: Viaje[], maximo: number, hora: number, trafico: boolean): Banda[] {
-    const bandas = trafico ? TRAFICO : bandasTiempo(maximo);
+  pintarCalles(viajes: Viaje[], maximo: number, hora: number, color: Color): Banda[] {
+    this.calles.clearLayers();
+    if (color === "nada") return [];
+    const trafico = color === "trafico";
+    const bandas = trafico ? TRAFICO : bandasTiempo(maximo, this.fondo ?? "calles");
     const grupos: [number, number][][][] = bandas.map(() => []);
     this.grafo.datos.aristas.forEach(([a, b], i) => {
       let valor = 0;
@@ -109,13 +164,13 @@ export class Mapa {
       }
       grupos[bandas.findIndex((banda) => valor <= banda.hasta)].push(this.trazados[i]);
     });
-    this.calles.clearLayers();
     for (let i = bandas.length - 1; i >= 0; i--) {
-      const { color } = bandas[i];
+      const fuera = !trafico && i === bandas.length - 1;
       L.polyline(grupos[i], {
         renderer: this.lienzo,
-        color,
-        weight: color === FUERA ? 1 : 2,
+        color: bandas[i].color,
+        weight: fuera ? 1 : 2.5,
+        opacity: fuera ? 0.5 : 0.85,
         smoothFactor: 1.5,
         interactive: false,
       }).addTo(this.calles);

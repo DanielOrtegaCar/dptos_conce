@@ -192,9 +192,15 @@
       <section id="zona-mapa" aria-label="Mapa">
         <div id="mapa"></div>
         <div id="leyenda">
+          <select id="fondo" aria-label="Fondo del mapa">
+            <option value="calles">Mapa de calles</option>
+            <option value="satelite">Satélite</option>
+            <option value="claro">Mapa claro</option>
+          </select>
           <select id="colorear" aria-label="Colorear calles por">
             <option value="tiempo">Tiempo de viaje</option>
             <option value="trafico">Tráfico estimado</option>
+            <option value="nada">Sin colorear</option>
           </select>
           <div id="escala"></div>
           <span id="rango"></span>
