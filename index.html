@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dónde vivir en Conce</title>
+    <meta
+      name="claude:search"
+      content="Mapa interactivo para buscar arriendo en el Gran Concepción. Compara departamentos según precio, minutos de viaje con tráfico estimado a uno o más destinos, y cercanía a colegios, supermercados, malls, gimnasios y farmacias. Panel lateral con filtros y lista junto a un mapa de calles coloreado por tiempo de viaje."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap"
+    />
+  </head>
+  <body>
+    <main>
+      <section id="panel" aria-label="Búsqueda">
+        <header>
+          <h1>Dónde vivir en Conce</h1>
+          <p id="resumen" role="status">Cargando las calles…</p>
+        </header>
+
+        <details open>
+          <summary>Tus destinos</summary>
+          <ul id="destinos"></ul>
+          <form id="form-destino">
+            <label for="buscar-destino">Agregar un lugar al que viajas</label>
+            <div class="fila">
+              <input
+                id="buscar-destino"
+                placeholder="Ej.: Barros Arana 1000"
+                autocomplete="off"
+              />
+              <button>Buscar</button>
+            </div>
+            <button type="button" class="secundario" id="marcar-destino">
+              Marcar en el mapa
+            </button>
+          </form>
+        </details>
+
+        <details open>
+          <summary>Viaje</summary>
+          <div class="grilla">
+            <label
+              >Medio
+              <select id="modo">
+                <option value="auto">Auto</option>
+                <option value="bici">Bicicleta</option>
+                <option value="pie">A pie</option>
+              </select>
+            </label>
+            <label
+              >Sentido
+              <select id="sentido">
+                <option value="ida">De casa al destino</option>
+                <option value="vuelta">Del destino a casa</option>
+              </select>
+            </label>
+          </div>
+          <label for="hora">Hora de salida: <output id="ver-hora"></output></label>
+          <input type="range" id="hora" min="0" max="23" />
+          <div id="barras-hora" aria-hidden="true"></div>
+          <label for="max-minutos"
+            >Viaje máximo: <output id="ver-max-minutos"></output
+          ></label>
+          <input type="range" id="max-minutos" min="5" max="90" step="5" />
+        </details>
+
+        <details open>
+          <summary>Departamento</summary>
+          <label for="max-costo"
+            >Arriendo y gastos hasta: <output id="ver-max-costo"></output
+          ></label>
+          <input type="range" id="max-costo" min="200000" max="1500000" step="10000" />
+          <label
+            >Dormitorios, mínimo
+            <select id="min-dormitorios">
+              <option value="0">Cualquiera</option>
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+              <option>4</option>
+            </select>
+          </label>
+        </details>
+
+        <details open>
+          <summary>Puntos de interés</summary>
+          <div id="tipos"></div>
+          <label class="casilla">
+            <input type="checkbox" id="exigir-cerca" />
+            Mostrar solo departamentos que tengan cerca los marcados
+          </label>
+          <label for="max-pie">Distancia máxima: <output id="ver-max-pie"></output></label>
+          <input type="range" id="max-pie" min="5" max="45" step="5" />
+        </details>
+
+        <section id="resultados">
+          <div class="fila">
+            <h2>Departamentos</h2>
+            <select id="orden" aria-label="Ordenar por">
+              <option value="equilibrio">Mejor equilibrio</option>
+              <option value="costo">Menor costo</option>
+              <option value="tiempo">Menos viaje</option>
+            </select>
+          </div>
+          <p id="aviso-ejemplos">
+            Estos departamentos son de ejemplo.
+            <button type="button" class="enlace" id="quitar-ejemplos">Quitarlos</button>
+          </p>
+          <ol id="lista"></ol>
+        </section>
+
+        <details id="agregar">
+          <summary>Agregar departamentos</summary>
+          <p>
+            Busca en
+            <a
+              href="https://www.portalinmobiliario.com/arriendo/departamento"
+              target="_blank"
+              rel="noopener"
+              >Portal Inmobiliario</a
+            >
+            y copia aquí los que te interesen.
+          </p>
+          <form id="form-depto">
+            <label>Dirección <input id="d-nombre" required autocomplete="off" /></label>
+            <label>Enlace del aviso <input id="d-url" type="url" /></label>
+            <div class="grilla">
+              <label>Arriendo <input id="d-arriendo" inputmode="numeric" required /></label>
+              <label>Gastos comunes <input id="d-gastos" inputmode="numeric" /></label>
+              <label
+                >Dormitorios
+                <input id="d-dormitorios" type="number" min="0" max="10" value="1"
+              /></label>
+              <label
+                >Baños <input id="d-banos" type="number" min="0" max="10" value="1"
+              /></label>
+              <label>m² <input id="d-m2" type="number" min="0" /></label>
+            </div>
+            <div class="fila">
+              <button>Agregar</button>
+              <button type="button" class="secundario" id="marcar-depto">
+                Ubicar en el mapa
+              </button>
+            </div>
+          </form>
+          <label
+            >Importar un CSV <input id="csv" type="file" accept=".csv,text/csv"
+          /></label>
+          <button type="button" class="secundario" id="copiar">
+            Copiar mi lista como CSV
+          </button>
+        </details>
+
+        <footer>
+          <p>
+            El tráfico es una <strong>estimación por hora y tipo de calle</strong> para un
+            día laboral, no una medición en vivo. Los minutos a pie a los puntos de interés
+            se calculan en línea recta con un 30 % adicional.
+          </p>
+          <p>
+            Calles y lugares ©
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+              >colaboradores de OpenStreetMap</a
+            >, <span id="fecha"></span>. Puede faltar alguno.
+          </p>
+        </footer>
+      </section>
+
+      <section id="zona-mapa" aria-label="Mapa">
+        <div id="mapa"></div>
+        <div id="leyenda">
+          <select id="colorear" aria-label="Colorear calles por">
+            <option value="tiempo">Tiempo de viaje</option>
+            <option value="trafico">Tráfico estimado</option>
+          </select>
+          <div id="escala"></div>
+          <span id="rango"></span>
+        </div>
+      </section>
+    </main>
+    <p id="mensaje" role="alert" hidden></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
