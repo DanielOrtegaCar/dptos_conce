@@ -3,6 +3,8 @@
 Mapa web para buscar arriendo en el Gran Concepción. Responde tres preguntas a la vez:
 cuánto pagas, cuánto viajas y qué tienes cerca.
 
+**[Abrir el mapa](https://danielortegacar.github.io/dptos_conce/)**
+
 ![Mapa con departamentos, tiempos de viaje y filtros](docs/mapa.png)
 
 ## Qué hace
@@ -26,7 +28,7 @@ npm ci
 npm run dev
 ```
 
-La página parte con departamentos inventados para que la pruebes. Para importar los
+La página parte con departamentos inventados, con precios de mercado de enero de 2027. Para importar los
 tuyos, usa un CSV con al menos `direccion` y `arriendo`. También acepta `gastos`,
 `dormitorios`, `banos`, `m2`, `lat`, `lon` y `url`. Si faltan las coordenadas, busca la
 dirección.
@@ -61,8 +63,8 @@ OpenStreetMap* en GitHub Actions.
 
 - **El tráfico es una estimación, no una medición.** Aplica un recargo según la hora y el
   tipo de calle, con más peso en los puentes del Biobío.
-- **Los avisos no se descargan solos.** Portal Inmobiliario bloquea la lectura automática,
-  así que los departamentos se agregan a mano o por CSV.
+- **Los avisos no se descargan solos.** Los portales bloquean la lectura automática o
+  prohíben republicar sus avisos, así que se agregan a mano o por CSV.
 - No incluye micros ni Biotrén.
 - Los puntos de interés dependen de lo registrado en OpenStreetMap, y su distancia a pie
   se aproxima en línea recta más un 30 %.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { escribirDeptos, leerDeptos, leerPesos } from "./csv";
 import { cumple, evaluar, ordenar, type Depto, type Filtros } from "./deptos";
+import { leerLugar } from "./geocodificar";
 import { Grafo, type RedDatos } from "./grafo";
 import { CONGESTION, factorTrafico } from "./trafico";
 
@@ -160,6 +161,15 @@ describe("departamentos", () => {
     expect(ids("costo")[0]).toBe("barato");
     expect(ids("tiempo")[0]).toBe("cerca");
     expect(ids("equilibrio")[0]).toBe("medio");
+  });
+});
+
+describe("direcciones", () => {
+  it("distingue una dirección exacta de una calle", () => {
+    const lugar = { lat: "-36.8", lon: "-73.0" };
+    expect(leerLugar({ ...lugar, category: "building" })?.aproximado).toBe(false);
+    expect(leerLugar({ ...lugar, category: "highway" })?.aproximado).toBe(true);
+    expect(leerLugar(undefined)).toBeNull();
   });
 });
 

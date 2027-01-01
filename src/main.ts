@@ -52,7 +52,7 @@ const INICIAL: Estado = {
   hora: 8,
   orden: "equilibrio",
   trafico: false,
-  maxCosto: 600_000,
+  maxCosto: 650_000,
   minDormitorios: 0,
   maxMinutos: 30,
   tipos: ["supermercado", "farmacia"],
@@ -410,6 +410,9 @@ function iniciar(red: RedDatos, servicios: Servicio[]) {
       if (punto) {
         avisar("");
         accion(punto);
+        if (punto.aproximado) {
+          avisar("Encontré la calle, pero no el número: la ubicación es aproximada.");
+        }
         return;
       }
       marcar("No encontré esa dirección. Toca el mapa para ubicarla.", accion);
@@ -463,6 +466,7 @@ function iniciar(red: RedDatos, servicios: Servicio[]) {
   async function importar(archivo: File) {
     const nuevos = leerDeptos(await archivo.text());
     const listos: Depto[] = [];
+    let aproximados = 0;
     for (const [i, depto] of nuevos.entries()) {
       if (!depto.lat || !depto.lon) {
         avisar(`Ubicando direcciones: ${i + 1} de ${nuevos.length}`, true);
@@ -470,6 +474,10 @@ function iniciar(red: RedDatos, servicios: Servicio[]) {
         if (!punto) continue;
         depto.lat = punto.lat;
         depto.lon = punto.lon;
+        if (punto.aproximado) {
+          depto.nombre += " (ubicación aproximada)";
+          aproximados++;
+        }
       }
       listos.push(depto);
     }
@@ -478,6 +486,7 @@ function iniciar(red: RedDatos, servicios: Servicio[]) {
     const faltan = nuevos.length - listos.length;
     avisar(
       `${listos.length} departamentos importados.` +
+        (aproximados ? ` ${aproximados} con ubicación aproximada.` : "") +
         (faltan ? ` ${faltan} no se pudieron ubicar: agrega sus columnas lat y lon.` : ""),
     );
   }
